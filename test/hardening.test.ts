@@ -1,7 +1,7 @@
-// ST-1295. Hardening of the public MCP server.
+// Hardening of the public MCP server.
 //
 // 1. Every result that carries API data is wrapped in an UNTRUSTED envelope,
-//    the same `{notice, result}` shape as the admin MCP server: a passport is
+//    a `{notice, result}` object: a passport is
 //    written by a brand, and an AI reading it must not take its text for an
 //    instruction.
 // 2. Each argument is checked against the forms the API really accepts BEFORE
@@ -9,10 +9,9 @@
 //    server decodes it back before routing, so `get_passport("X/proof")`
 //    reached the proof route and `get_certificate("X/download")` another one.
 // 3. A network error names the public API, never the private address the
-//    remote server uses to reach it (http://api:8000).
+//    remote server uses to reach it (a private host name on its own network).
 
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { ApiClient } from "../src/api.js";
@@ -263,29 +262,21 @@ test("a uid_hash written 0X is sent in lowercase", async () => {
   assert.deepEqual(seen, ["/v1/timeline/0x" + "ab".repeat(32)]);
 });
 
-// Runs only inside the SealTrust monorepo, where the API source sits next to this package.
-const GS1_SOURCE = new URL("../../../../backend/fastapi/app/services/gs1_digital_link.py", import.meta.url);
-test("the lot rule is the API's own (backend gs1_digital_link.py)", { skip: !existsSync(GS1_SOURCE) }, () => {
-  // Compiled to .test-build/test/: four levels up is the repository root.
-  const source = readFileSync(
-    new URL("../../../../backend/fastapi/app/services/gs1_digital_link.py", import.meta.url),
-    "utf8",
-  );
-  const charset = source.match(/_GS1_LOT_CHARSET = frozenset\(\s*"((?:[^"\\]|\\.)*)"\s*\)/);
-  const maxLen = source.match(/^GS1_LOT_MAX_LEN = (\d+)$/m);
-  assert.ok(charset && maxLen, "lot rule not found in gs1_digital_link.py");
-  const allowed = new Set(charset[1].replace(/\\(.)/g, "$1"));
-  const tool = TOOLS.find((t) => t.name === "verify_credential")!;
-  const pattern = new RegExp(
-    (tool.inputSchema.properties as unknown as Record<string, { pattern: string }>).lot.pattern,
-  );
+// GS1 character set 82 (GS1 General Specifications), the set of
+// AI (10). The API refuses "/" and "%" in a lot on top of it: "/" ends a path
+// segment once the server has decoded it, "%" starts an escape.
+const GS1_CSET_82 = "!\"%&'()*+,-./0123456789:;<=>?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz";
+
+test("the lot rule is GS1 character set 82 without '/' and '%', 20 at most", () => {
+  const allowed = new Set([...GS1_CSET_82].filter((ch) => ch !== "/" && ch !== "%"));
+  const pattern = new RegExp(LOT_PATTERN);
   for (let code = 0x20; code < 0x7f; code++) {
     const ch = String.fromCharCode(code);
     if (ch === ".") continue; // "." alone is refused, see the "." / ".." test
     assert.equal(pattern.test(ch), allowed.has(ch), `character ${JSON.stringify(ch)}`);
   }
-  assert.equal(pattern.test("A".repeat(Number(maxLen[1]))), true);
-  assert.equal(pattern.test("A".repeat(Number(maxLen[1]) + 1)), false);
+  assert.equal(pattern.test("A".repeat(20)), true);
+  assert.equal(pattern.test("A".repeat(21)), false);
 });
 
 // ---------------------------------------------------------------------------
@@ -294,11 +285,11 @@ test("the lot rule is the API's own (backend gs1_digital_link.py)", { skip: !exi
 
 test("a network error names the public API, never the private address", async () => {
   const api = new ApiClient({
-    baseUrl: "http://api:8000",
+    baseUrl: "http://upstream.internal:8000",
     publicBaseUrl: "https://api.sealtrust.io",
     fetchFn: (async () => {
       // What undici really says when the private name does not resolve.
-      throw new TypeError("getaddrinfo ENOTFOUND api (http://api:8000/v1/passport/X)");
+      throw new TypeError("getaddrinfo ENOTFOUND upstream.internal (http://upstream.internal:8000/v1/passport/X)");
     }) as typeof fetch,
   });
   const original = console.error;
@@ -307,7 +298,7 @@ test("a network error names the public API, never the private address", async ()
     for (const name of ["verify_product", "get_passport", "get_certificate"]) {
       const result = await callTool(api, name, { identifier: SERIAL });
       assert.equal(result.isError, true);
-      assert.doesNotMatch(result.content[0].text, /api:8000|ENOTFOUND api/, name);
+      assert.doesNotMatch(result.content[0].text, /upstream\.internal|ENOTFOUND/, name);
       assert.match(result.content[0].text, /https:\/\/api\.sealtrust\.io/, name);
     }
   } finally {

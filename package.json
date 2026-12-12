@@ -1,6 +1,7 @@
 {
   "name": "@sealtrust-io/mcp-server",
   "version": "0.7.1",
+  "mcpName": "io.github.SealTrust-Solutions/mcp-server",
   "description": "Model Context Protocol server for SealTrust: lets AI agents verify product authenticity and read Digital Product Passports through the public read-only API",
   "type": "module",
   "main": "./dist/index.js",
@@ -37,6 +38,10 @@
     "type": "git",
     "url": "git+https://github.com/SealTrust-Solutions/mcp-server.git"
   },
+  "homepage": "https://sealtrust.io/developers",
+  "bugs": {
+    "url": "https://github.com/SealTrust-Solutions/mcp-server/issues"
+  },
   "keywords": [
     "sealtrust",
     "mcp",
@@ -50,9 +55,5 @@
   ],
   "overrides": {
     "cross-spawn": "^7.1.0"
-  },
-  "homepage": "https://sealtrust.io/developers",
-  "bugs": {
-    "url": "https://github.com/SealTrust-Solutions/mcp-server/issues"
   }
 }

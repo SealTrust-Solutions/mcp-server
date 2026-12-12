@@ -8,7 +8,7 @@
 //   which identifiers are accepted and what comes back.
 // - Everything the API returns was written outside this conversation (a brand
 //   writes its passport), so every result that carries it is wrapped in the
-//   `{notice, result}` envelope of the admin MCP server.
+//   `{notice, result}` envelope whose notice says so.
 // - Every argument is checked against the forms the API accepts BEFORE a URL
 //   is built: see the patterns below.
 // ---------------------------------------------------------------------------
@@ -53,17 +53,17 @@ const UNTRUSTED =
 // - token id: decimal, at most 78 digits (the largest uint256), and no leading
 //   zero: "01" would build /passport/01/proof, the route of a GTIN's
 //   reference passport (/passport/01/{gtin}/proof), not a token's.
-// - serial: 12 characters (db/product_serial.py, case-insensitive, Crockford
-//   look-alikes mapped by the API, hence any letter here).
-// - certificate number: today ST-CERT-<12 hex> (admin/certificates.py), but
-//   older and seeded rows carry other forms (AL-CERT-0001, CERT-00001-ABCDEF)
-//   in a String(100) column, so any letter, digit, "-" or "_", 100 at most.
+// - serial: 12 characters (case-insensitive; the API maps Crockford
+//   look-alikes, hence any letter here).
+// - certificate number: new certificates read ST-CERT-<12 hex>, but
+//   older and seeded ones carry other forms (AL-CERT-0001, CERT-00001-ABCDEF)
+//   of up to 100 characters, so any letter, digit, "-" or "_", 100 at most.
 // - gtin: GTIN-8, -12, -13 or -14 digits. A printed GTIN often carries spaces
 //   or dashes ("3 760123 456789"); the API drops non-digits too
 //   (normalize_gtin), so they are accepted here and removed before sending.
 // - lot: GS1 AI (10) as the API accepts it for a lot passport
-//   (gs1_digital_link.py, `_GS1_LOT_CHARSET`: no "/" and no "%"), 20 at most.
-//   test/st1295.test.ts fails when the two differ.
+//   (GS1 character set 82 minus "/" and "%"), 20 at most. The hardening
+//   tests pin this pattern character by character.
 // ---------------------------------------------------------------------------
 
 const UID_HASH_FORM = "0[xX][0-9A-Fa-f]{64}";
@@ -89,8 +89,8 @@ const PASSPORT_IDENTIFIER_FORMS =
 // The serial comes FIRST in both descriptions, and that is deliberate: it is
 // the only identifier a person can actually read off a product. The QR printed
 // on the item encodes `/p/{serial}` and nothing else, so someone who scanned a
-// label, or typed the code under it, holds a serial — not a uid_hash, not a
-// token id. Those two are what our own systems pass around.
+// label, or typed the code under it, holds a serial. The uid_hash and the token id are what our own systems
+// pass around.
 //
 // Every tool below that takes an identifier accepts that serial: the API
 // resolves it on the public routes they call (/resolve, /certificate,
@@ -364,7 +364,7 @@ function requireString(
 
 /** A trimmed non-empty string, or ``null`` when the argument is absent or blank.
  *  Used where an argument is genuinely optional and its absence CHANGES what is
- *  addressed — a GS1 link without a serial names a reference, not an item — so
+ *  addressed: a GS1 link without a serial names a reference, not an item, so
  *  a blank string must read as "not given" rather than as an empty serial. */
 function optionalString(args: Record<string, unknown>, key: string): string | null {
   const value = args[key];
@@ -464,7 +464,7 @@ async function verifyProduct(api: ApiClient, identifier: string): Promise<ToolRe
 
   // /resolve only surfaces the latest *active* certificate. The direct
   // certificate lookup additionally reveals a revoked/expired certificate
-  // when the identifier is a certificate number — worth a second GET.
+  // when the identifier is a certificate number: worth a second GET.
   let certificate: CertificatePublic | ResolvedProduct["certificate"] =
     resolved.certificate;
   try {
@@ -472,7 +472,7 @@ async function verifyProduct(api: ApiClient, identifier: string): Promise<ToolRe
   } catch (err) {
     // /resolve already succeeded, so we hold a valid authenticity answer.
     // A 404 just means "no standalone certificate record". Any other
-    // enrichment failure (429/5xx/network) must NOT be rethrown — that would
+    // enrichment failure (429/5xx/network) must NOT be rethrown: that would
     // turn a successful verification into a hard error and throw away the
     // authenticity info we already have. Fall back to the certificate embedded
     // in the /resolve response instead.
@@ -525,8 +525,8 @@ async function verifyProduct(api: ApiClient, identifier: string): Promise<ToolRe
       : null,
     has_published_passport: Boolean(resolved.passport),
     // Two DIFFERENT anchors exist:
-    //   • merkle_anchor   — a batch of PRODUCTS anchored at mint time
-    //   • passport_anchor — the PASSPORT content, anchored by the hourly sweep
+    //   • merkle_anchor: a batch of PRODUCTS anchored at mint time
+    //   • passport_anchor: the PASSPORT content, anchored by the hourly sweep
     // Either one puts a proof on chain, so either one makes this true. Which
     // one, and its transaction, is in get_passport_proof.
     anchored_on_base: Boolean(resolved.merkle_anchor || resolved.passport_anchor),
@@ -601,7 +601,7 @@ async function resolveGs1(
       passport = await api.getJson<PassportResponse>(passportPath);
     } catch (err) {
       // A missing published passport must not turn a successful resolution
-      // into a failure — the redirect target is still returned.
+      // into a failure: the redirect target is still returned.
       if (!(err instanceof ApiError && err.status === 404)) throw err;
     }
   }
@@ -746,7 +746,7 @@ export async function callTool(
     // An older API answers an unknown-but-well-formed identifier with a 400
     // whose message names the UID hash format. It is wrong twice: that is not
     // the format required, and the format is not why the lookup failed. Passed
-    // through, it tells an agent that printed serials are not accepted — the
+    // through, it tells an agent that printed serials are not accepted: the
     // exact opposite of what every tool description says. The API now answers
     // 404 here; this keeps the answer sane against a server that has not been
     // updated yet.

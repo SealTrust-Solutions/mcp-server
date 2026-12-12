@@ -1,2 +1,5 @@
 # Compiled test output (see tsconfig.test.json)
 .test-build/
+# Dependencies and build output (the public repository has no parent .gitignore)
+node_modules/
+dist/

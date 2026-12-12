@@ -39,7 +39,7 @@ export function createServer(api: ApiClient = new ApiClient()): Server {
   );
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    // TOOLS is a readonly const — spread into the mutable shape the SDK expects.
+    // TOOLS is a readonly const: spread into the mutable shape the SDK expects.
     tools: TOOLS.map((tool) => ({ ...tool })),
   }));
 
@@ -56,6 +56,6 @@ export async function runStdio(): Promise<void> {
   const server = createServer(api);
   const transport = new StdioServerTransport();
   await server.connect(transport);
-  // stdout is reserved for JSON-RPC — log to stderr only.
+  // stdout is reserved for JSON-RPC: log to stderr only.
   console.error(`sealtrust-mcp-server v${VERSION} ready on stdio (api: ${api.baseUrl})`);
 }

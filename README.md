@@ -91,7 +91,7 @@ Every tool that takes an `identifier` accepts the first three; `resolve_gs1` tak
 
 ### Every result is untrusted data
 
-Passports, certificates and error details are written by brands and systems outside the conversation. Since 0.7.0, every result that carries API data is therefore wrapped, the same way as in the admin MCP server:
+Passports, certificates and error details are written by brands and systems outside the conversation. Since 0.7.0, every result that carries API data is therefore wrapped in an envelope:
 
 ```json
 {

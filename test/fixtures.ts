@@ -1,6 +1,6 @@
-// Realistic API fixtures, copied field-for-field from the backend schemas
-// (app/schemas/resolver.py, app/schemas/product_certificate.py and the
-// response dicts in app/routes/{passport,dpp_vc}.py).
+// Realistic API fixtures, copied field for field from the public API's
+// responses (/resolve, /certificate, /passport and its /proof and
+// /vc/verify sub-routes).
 
 const UID_HASH = "0x" + "ab".repeat(32);
 const MINT_TX = "0x" + "12".repeat(32);
@@ -59,9 +59,9 @@ export const CERTIFICATE_BODY = {
   issuer_name: "Maison Demo",
   product_name: "Atelier Bag No. 7",
   brand_name: "Maison Demo",
-  // `brand_id` a disparu du schéma public : une clé primaire interne sur une
-  // route publique permet d'énumérer les marques. La fixture le portait encore
-  // et jurait pourtant être copiée « champ pour champ » du backend.
+  // `brand_id` left the public response: an internal primary key on a public
+  // route lets anyone enumerate the brands. This fixture still carried it
+  // while claiming to be copied field for field.
   brand_logo_url: null,
   brand_primary_color: null,
   brand_hide_powered_by: false,
@@ -73,7 +73,7 @@ export const REVOKED_CERTIFICATE_BODY = {
   status: "revoked",
 };
 
-// ST-1204: the API no longer serves `product_id` nor `brand_id` here.
+// The API no longer serves `product_id` nor `brand_id` here.
 export const PASSPORT_BODY = {
   id: 12,
   brand_code: "7K3QXW9M2A",
