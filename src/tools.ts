@@ -111,9 +111,23 @@ const PASSPORT_IDENTIFIER_DESCRIPTION =
   "characters); or an on-chain token id (decimal string). Anything else is refused " +
   "before any request.";
 
+// Every tool is a read-only GET on public data: say so in the MCP tool
+// annotations, so a client can call them without asking for confirmation.
+function readOnlyAnnotations(title: string) {
+  return {
+    title,
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  } as const;
+}
+
 export const TOOLS = [
   {
     name: "verify_product",
+    title: "Verify a product",
+    annotations: readOnlyAnnotations("Verify a product"),
     description:
       "Check whether a product is registered with SealTrust. Looks the identifier " +
       "up in the public registry and returns a status — 'registered' (a registered " +
@@ -139,6 +153,8 @@ export const TOOLS = [
   },
   {
     name: "get_passport",
+    title: "Get a Digital Product Passport",
+    annotations: readOnlyAnnotations("Get a Digital Product Passport"),
     description:
       "Fetch the published Digital Product Passport (DPP) of a product, public access " +
       "profile only. Returns the passport data the brand published publicly, plus " +
@@ -165,6 +181,8 @@ export const TOOLS = [
   },
   {
     name: "get_passport_proof",
+    title: "Get a passport's integrity proof",
+    annotations: readOnlyAnnotations("Get a passport's integrity proof"),
     description:
       "Fetch the public, independently verifiable proof bundle for a product's " +
       "passport: the SHA-256 hash of the passport data, the on-chain anchor on Base L2 " +
@@ -202,6 +220,8 @@ export const TOOLS = [
   },
   {
     name: "get_product_history",
+    title: "Get a product's history",
+    annotations: readOnlyAnnotations("Get a product's history"),
     description:
       "Read a product's history: every ownership movement (mint, transfers between " +
       "holders) and every authentication scan, in one timeline, newest first. Answers " +
@@ -229,6 +249,8 @@ export const TOOLS = [
   },
   {
     name: "get_certificate",
+    title: "Get a certificate of authenticity",
+    annotations: readOnlyAnnotations("Get a certificate of authenticity"),
     description:
       "Fetch the public certificate of authenticity for a product: certificate number, " +
       "status (active/revoked/expired), issue and expiry dates, issuer, product and " +
@@ -248,6 +270,8 @@ export const TOOLS = [
   },
   {
     name: "resolve_gs1",
+    title: "Resolve a GS1 Digital Link",
+    annotations: readOnlyAnnotations("Resolve a GS1 Digital Link"),
     description:
       "Resolve a GS1 Digital Link to a Digital Product Passport. With a serial " +
       "(/01/{gtin}/21/{serial}) it resolves the individual ITEM. Without one " +
@@ -277,6 +301,8 @@ export const TOOLS = [
   },
   {
     name: "verify_credential",
+    title: "Verify a passport credential",
+    annotations: readOnlyAnnotations("Verify a passport credential"),
     description:
       "Verify the product passport's SD-JWT-VC verifiable credential against the " +
       "issuing brand's published did:web signing key. Returns verified (true/false), " +

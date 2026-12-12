@@ -32,3 +32,13 @@ test("server.json announces the hosted server over streamable HTTP", async () =>
     { type: "streamable-http", url: "https://mcp.sealtrust.io/mcp" },
   ]);
 });
+
+test("server.json declares https icons served by sealtrust.io", async () => {
+  const server = await json("server.json");
+  const icons = server.icons as Array<{ src: string; mimeType: string }>;
+  assert.ok(Array.isArray(icons) && icons.length > 0);
+  for (const icon of icons) {
+    assert.match(icon.src, /^https:\/\/sealtrust\.io\//);
+    assert.match(icon.mimeType, /^image\//);
+  }
+});
