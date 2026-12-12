@@ -1,0 +1,58 @@
+{
+  "name": "@sealtrust-io/mcp-server",
+  "version": "0.7.1",
+  "description": "Model Context Protocol server for SealTrust: lets AI agents verify product authenticity and read Digital Product Passports through the public read-only API",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "sealtrust-mcp-server": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "type-check": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test .test-build/test/*.test.js",
+    "clean": "rm -rf dist .test-build",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SealTrust-Solutions/mcp-server.git"
+  },
+  "keywords": [
+    "sealtrust",
+    "mcp",
+    "model-context-protocol",
+    "dpp",
+    "digital-product-passport",
+    "authentication",
+    "anti-counterfeiting",
+    "nfc",
+    "gs1-digital-link"
+  ],
+  "overrides": {
+    "cross-spawn": "^7.1.0"
+  },
+  "homepage": "https://sealtrust.io/developers",
+  "bugs": {
+    "url": "https://github.com/SealTrust-Solutions/mcp-server/issues"
+  }
+}

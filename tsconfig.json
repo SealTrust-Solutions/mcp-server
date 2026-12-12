@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "declaration": true,
+    "declarationMap": true,
+    // ⛔ PAS DE CARTE DE SOURCES DANS UN PAQUET PUBLIE. Le champ
+    // `sourcesContent` d'une carte embarque le TEXTE INTEGRAL de `src/`,
+    // commentaires compris, et `files` de package.json publie tout `dist/`.
+    // C'est par ce chemin que des chemins du depot serveur prive et des cles
+    // de ticket sont partis sur npmjs.com (ST-611). Assainir les commentaires
+    // ne remplace pas ce reglage : le prochain commentaire ne le sera pas.
+    // `declaration` et `declarationMap` restent a true, ils servent vraiment.
+    "sourceMap": false,
+    "removeComments": true,
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src"],
+  "exclude": ["node_modules", "dist", ".test-build"]
+}
