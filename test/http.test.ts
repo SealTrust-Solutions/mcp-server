@@ -1,9 +1,9 @@
-// ST-1147. The remote server: the same tools as stdio, over Streamable HTTP,
+// The remote server: the same tools as stdio, over Streamable HTTP,
 // with the guards a public endpoint needs. Everything runs on 127.0.0.1 with a
 // mocked SealTrust API; nothing leaves the machine.
 
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import {
   createServer as createNodeServer,
   request as httpRequest,
@@ -33,9 +33,8 @@ import { callTool, TOOLS } from "../src/tools.js";
 import { CERTIFICATE_BODY, RESOLVE_BODY, UID_HASH } from "./fixtures.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-// .test-build/test -> packages/mcp-server -> repository root
+// .test-build/test -> package root
 const PACKAGE_ROOT = join(HERE, "..", "..");
-const REPO_ROOT = join(PACKAGE_ROOT, "..", "..");
 const STDIO_ENTRY = join(HERE, "..", "src", "index.js");
 
 const servers: NodeServer[] = [];
@@ -203,7 +202,7 @@ test("initialize, tools/list and tools/call against a mocked API", async () => {
 
 test("a link handed back names the public API, not the private address", async () => {
   const api = new ApiClient({
-    baseUrl: "http://api:8000",
+    baseUrl: "http://upstream.internal:8000",
     publicBaseUrl: "https://api.sealtrust.io/",
     fetchFn: (async (input: string | URL) =>
       new URL(String(input)).pathname.startsWith("/v1/01/")
@@ -345,39 +344,28 @@ test("the upstream budget answers 429 itself once the share is spent", async () 
   let clock = 0;
   const budget = new UpstreamBudget(0.8, () => clock);
   const fetchFn = budgetedFetch(budget, inner);
-  // The timeline: 120 chain reads a minute at the API on a cache miss
-  // (ST-1008), nearly every hosted call, so 96 for us.
+  // The timeline: 120 chain reads a minute at the API on a cache miss,
+  // nearly every hosted call, so 96 for us.
   for (let i = 0; i < 96; i += 1) {
-    const ok = await fetchFn("http://api:8000/v1/timeline/X");
+    const ok = await fetchFn("http://upstream.internal:8000/v1/timeline/X");
     assert.equal(ok.status, 200);
   }
-  const refused = await fetchFn("http://api:8000/v1/timeline/X");
+  const refused = await fetchFn("http://upstream.internal:8000/v1/timeline/X");
   assert.equal(refused.status, 429);
   assert.equal(calls, 96, "the 97th call must not reach the API");
   // Another family has its own counter.
-  assert.equal((await fetchFn("http://api:8000/v1/passport/X")).status, 200);
+  assert.equal((await fetchFn("http://upstream.internal:8000/v1/passport/X")).status, 200);
   // A new window restores the allowance.
   clock += 60_000;
-  assert.equal((await fetchFn("http://api:8000/v1/timeline/X")).status, 200);
+  assert.equal((await fetchFn("http://upstream.internal:8000/v1/timeline/X")).status, 200);
 
 });
 
-// Runs only inside the SealTrust monorepo, where the API source sits next to this package.
-test("the upstream ceilings follow the API's own public limits", { skip: !existsSync(join(REPO_ROOT, "backend/fastapi/app/rate_limits.py")) }, () => {
-  const source = readFileSync(join(REPO_ROOT, "backend/fastapi/app/rate_limits.py"), "utf8");
-  const publicRead = /^PUBLIC_READ_RATE_LIMIT = (\d+)$/m.exec(source);
-  assert.ok(publicRead, "PUBLIC_READ_RATE_LIMIT not found in rate_limits.py");
-  const chainRead = /^CHAIN_READ_RATE_LIMIT = (\d+)$/m.exec(source);
-  assert.ok(chainRead, "CHAIN_READ_RATE_LIMIT not found in rate_limits.py");
-  // ST-1008: the GS1 resolver and the timeline are public read families; the
-  // timeline's budget follows the chain reads it makes on a cache miss.
-  for (const family of ["/passport", "/resolve", "/certificate", "/01/", "/timeline"]) {
-    assert.ok(source.includes(`"${family}": (`), `${family} is no longer a read family`);
-  }
+test("the upstream ceilings are 80% of the API's public limits", () => {
   for (const family of ["/passport", "/resolve", "/certificate", "/01"]) {
-    assert.equal(API_CEILINGS_PER_MINUTE[family], Number(publicRead[1]), family);
+    assert.equal(API_CEILINGS_PER_MINUTE[family], 600, family);
   }
-  assert.equal(API_CEILINGS_PER_MINUTE["/timeline"], Number(chainRead[1]));
+  assert.equal(API_CEILINGS_PER_MINUTE["/timeline"], 120);
   assert.equal(upstreamCeiling("/passport"), 480);
   assert.equal(upstreamCeiling("/01"), 480);
   assert.equal(upstreamCeiling("/timeline"), 96);
@@ -428,7 +416,7 @@ test("logs carry no address and no argument", async () => {
 test("an identifier '.' or '..' never moves the request to another route", async () => {
   const seen: string[] = [];
   const api = new ApiClient({
-    baseUrl: "http://api:8000",
+    baseUrl: "http://upstream.internal:8000",
     fetchFn: (async (input: string | URL) => {
       seen.push(new URL(String(input)).pathname);
       return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });

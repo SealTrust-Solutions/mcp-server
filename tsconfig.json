@@ -10,13 +10,12 @@
     "forceConsistentCasingInFileNames": true,
     "declaration": true,
     "declarationMap": true,
-    // ⛔ PAS DE CARTE DE SOURCES DANS UN PAQUET PUBLIE. Le champ
-    // `sourcesContent` d'une carte embarque le TEXTE INTEGRAL de `src/`,
-    // commentaires compris, et `files` de package.json publie tout `dist/`.
-    // C'est par ce chemin que des chemins du depot serveur prive et des cles
-    // de ticket sont partis sur npmjs.com (ST-611). Assainir les commentaires
-    // ne remplace pas ce reglage : le prochain commentaire ne le sera pas.
-    // `declaration` et `declarationMap` restent a true, ils servent vraiment.
+    // No source maps in a published package. A map's `sourcesContent` embeds
+    // the full text of `src/`, comments included, and `files` in package.json
+    // publishes all of `dist/`. Clean comments do not replace this setting:
+    // the next comment may not be clean. `removeComments` strips them from
+    // the emitted JavaScript for the same reason. `declaration` and
+    // `declarationMap` stay true, they are genuinely useful.
     "sourceMap": false,
     "removeComments": true,
     "outDir": "./dist",

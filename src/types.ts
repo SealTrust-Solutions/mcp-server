@@ -2,7 +2,7 @@
 // Response shapes of the SealTrust public API, as returned by the backend.
 //
 // Every field below mirrors a field the public read-only API declares in its
-// own response schemas — nothing aspirational.
+// own response schemas. Nothing aspirational.
 // ---------------------------------------------------------------------------
 
 /** GET /resolve/{identifier} → certificate (latest active only). */
@@ -75,7 +75,7 @@ export interface ResolvedPassportAnchor {
   data_hash_matches: boolean | null;
 }
 
-/** GET /resolve/{identifier} — universal resolver response. */
+/** GET /resolve/{identifier}: universal resolver response. */
 export interface ResolvedProduct {
   token_id: string | null;
   uid_hash: string | null;
@@ -96,7 +96,7 @@ export interface ResolvedProduct {
   passport_anchor: ResolvedPassportAnchor | null;
 }
 
-/** GET /certificate/{identifier} — public certificate view. */
+/** GET /certificate/{identifier}: public certificate view. */
 export interface CertificatePublic {
   certificate_number: string;
   status: string;
@@ -123,7 +123,7 @@ export interface CertificatePublic {
   custom_fields: Record<string, unknown> | null;
 }
 
-/** GET /passport/{identifier} — published passport (default JSON format). */
+/** GET /passport/{identifier}: published passport (default JSON format). */
 export interface PassportResponse {
   /**
    * The passport row's id, kept because the anchored Merkle leaf commits to
@@ -159,7 +159,7 @@ export interface PassportProofAnchor {
   merkle_root?: string;
 }
 
-/** GET /passport/{identifier}/proof — public proof summary. */
+/** GET /passport/{identifier}/proof: public proof summary. */
 export interface PassportProof {
   passport_version: number;
   data_hash?: string;
@@ -175,7 +175,7 @@ export interface PassportProof {
   };
 }
 
-/** GET /passport/{identifier}/vc/verify — SD-JWT-VC verification result. */
+/** GET /passport/{identifier}/vc/verify: SD-JWT-VC verification result. */
 export interface VcVerifyResponse {
   passport_id: number;
   issuer: string | null;

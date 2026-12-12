@@ -116,7 +116,7 @@ export class ApiClient {
    * GET a path on the SealTrust API.
    *
    * Throws {@link ApiError} for HTTP error statuses and {@link NetworkError}
-   * for transport failures (timeout, DNS, refused connection) — callers can
+   * for transport failures (timeout, DNS, refused connection). Callers can
    * therefore distinguish "the API said no / not found" from "the API could
    * not be reached", which matters a lot to agents.
    */
@@ -132,7 +132,7 @@ export class ApiClient {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
 
-    // The timeout must cover the *whole* request/response cycle — headers AND
+    // The timeout must cover the *whole* request/response cycle, headers AND
     // body. It is therefore only cleared in the outer finally, once the body
     // has been fully read, never as soon as the headers resolve.
     try {
@@ -156,7 +156,7 @@ export class ApiClient {
         // The text goes back to the caller, so it is a fixed sentence naming
         // the API as the public knows it, plus the error's name. The raw
         // message is never passed on: it can carry the private address the
-        // remote server uses ("getaddrinfo ENOTFOUND api"), which stays in
+        // remote server uses ("getaddrinfo ENOTFOUND <host>"), which stays in
         // the operator's log.
         const name = err instanceof Error ? err.name : "unknown error";
         console.error(`[sealtrust-mcp-server] API unreachable at ${this.baseUrl}: ${name}`);

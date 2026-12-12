@@ -1,11 +1,11 @@
-// ST-1106. The MCP server never says "authentic" without a chip proving it.
+// The MCP server never says "authentic" without a chip proving it.
 //
-// verify_product answered status "authentic" and « Authentic product: an
-// active SealTrust certificate of authenticity is on record. » An active
+// verify_product used to answer status "authentic" and "Authentic product: an
+// active SealTrust certificate of authenticity is on record." An active
 // certificate proves that the brand registered this number. It does not
 // prove that the object in hand is the original: a QR code or a serial can be
-// copied. The public pages say « Numéro enregistré » (ST-1040, ST-1084), the
-// API says "Registered number" (ST-1105); an AI agent must say the same.
+// copied. The public pages and the API say "Registered number", and an AI
+// agent must say the same.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

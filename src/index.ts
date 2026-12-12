@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// @sealtrust-io/mcp-server — MCP server over the SealTrust public API.
+// @sealtrust-io/mcp-server: MCP server over the SealTrust public API.
 // Run with:  npx @sealtrust-io/mcp-server           (stdio, the default)
 //            npx @sealtrust-io/mcp-server --http    (Streamable HTTP, /mcp)
 //
 // This file is both the package `bin` and its `main` library entrypoint, so it
 // re-exports the public API below. The stdio server therefore only boots when
-// the module is executed directly (as the CLI) — importing the package as a
+// the module is executed directly (as the CLI). Importing the package as a
 // library must NOT start a server.
 
 import { realpathSync } from "node:fs";
@@ -20,7 +20,7 @@ export { createServer } from "./server.js";
 export { createHttpServer } from "./http.js";
 
 /**
- * True when this module is the process entry point — i.e. run as the CLI
+ * True when this module is the process entry point, i.e. run as the CLI
  * (`node dist/index.js`, `npx @sealtrust-io/mcp-server`, or a global bin),
  * but NOT when imported as a library.
  *

@@ -368,7 +368,7 @@ export function createHttpServer(options: HttpServerOptions = {}): RemoteServer 
 
   // Whole-request deadline, and the header deadline below it, so a client that
   // trickles bytes cannot hold a slot. Keep-alive is LONGER than the edge
-  // proxy's idle timeout (Caddyfile: `keepalive 30s`), so it is always the
+  // proxy's idle timeout (30 s keep-alive), so it is always the
   // proxy that closes an idle connection, never this server under its feet.
   server.requestTimeout = requestTimeoutMs;
   server.headersTimeout = Math.min(10_000, requestTimeoutMs);

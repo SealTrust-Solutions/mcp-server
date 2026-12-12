@@ -25,18 +25,18 @@ interface Route {
   headers?: Record<string, string>;
 }
 
-/** Mock fetch that matches on `pathname` (query ignored). */
-/** Chemins vus par le faux `fetch`, dans l'ordre. Sert à prouver le préfixe. */
+/** Paths seen by the mock `fetch`, in order. Used to prove the /v1 prefix. */
 const seenPaths: string[] = [];
 
+/** Mock fetch that matches on `pathname` (query ignored). */
 function mockFetch(routes: Record<string, Route>): typeof fetch {
   return (async (input: string | URL | Request) => {
     const url = new URL(String(input));
     seenPaths.push(url.pathname);
-    // Les tests déclarent des chemins LOGIQUES (`/passport/x`), pas versionnés.
-    // Le préfixe `/v1` est retiré ici pour que la table de routes reste lisible,
-    // et il est vérifié séparément, sur l'URL réelle, par le test dédié
-    // ci-dessous : sinon le retirer ici reviendrait à ne jamais le tester.
+    // Tests declare LOGICAL, unversioned paths (`/passport/x`). The `/v1`
+    // prefix is stripped here to keep the route tables readable, and it is
+    // checked separately, on the real URL, by the dedicated test below:
+    // otherwise stripping it here would mean never testing it.
     const logical = url.pathname.startsWith(API_PREFIX)
       ? url.pathname.slice(API_PREFIX.length)
       : url.pathname;
@@ -72,7 +72,7 @@ function offlineClient(): ApiClient {
   });
 }
 
-/** The `result` of the untrusted envelope (ST-1295), once its notice is checked. */
+/** The `result` of the untrusted envelope, once its notice is checked. */
 function parse(result: ToolResult): Record<string, unknown> {
   assert.equal(result.isError, undefined);
   const body = JSON.parse(result.content[0].text) as Record<string, unknown>;
@@ -154,11 +154,11 @@ test("verify_product: registered product with active certificate", async () => {
 });
 
 test("verify_product: an anchored passport is not denied because its batch was not", async () => {
-  // Le défaut : `merkle_anchor` ancre un lot de PRODUITS, `passport_anchor`
-  // ancre le CONTENU du passeport. En production, le second existe très
-  // souvent sans le premier (le balayage horaire ancre les passeports, pas les
-  // lots de mint), et ne lire que `merkle_anchor` répondait « pas ancré sur
-  // Base » sur un passeport dont la racine de Merkle est publique.
+  // The defect: `merkle_anchor` anchors a batch of PRODUCTS, `passport_anchor`
+  // anchors the passport CONTENT. In production the second very often exists
+  // without the first (the hourly sweep anchors passports, mint batches are
+  // anchored separately), and reading `merkle_anchor` alone answered "not
+  // anchored on Base" for a passport whose Merkle root is public.
   const api = client({
     [`/resolve/${UID_HASH}`]: {
       body: {
@@ -234,8 +234,8 @@ test("verify_product: network failure is a tool error", async () => {
 
 test("verify_product: certificate enrichment failure keeps the resolved answer", async () => {
   // /resolve succeeds with an active certificate, but the secondary
-  // /certificate enrichment 5xxs — the verification must still succeed from
-  // the resolved data, not turn into a hard error.
+  // /certificate enrichment 5xxs: the verification must still succeed from
+  // the resolved data.
   const api = client({
     [`/resolve/${UID_HASH}`]: { body: RESOLVE_BODY },
     [`/certificate/${UID_HASH}`]: { status: 503, body: { detail: "upstream down" } },
@@ -374,16 +374,16 @@ test("get_certificate: network failure is a tool error", async () => {
 // resolve_gs1
 // ---------------------------------------------------------------------------
 
-test("resolve_gs1: le numéro imprimé donne le passeport, quelle que soit la redirection", async () => {
-  // LA redirection réelle de production, mesurée : une unité VIVANTE part vers
-  // sa page produit, pas vers `/passport/…`. Seuls `?linkType=dpp` et une unité
-  // retirée y vont encore.
+test("resolve_gs1: the printed serial yields the passport, whatever the redirect", async () => {
+  // THE real production redirect, as measured: a LIVE unit goes to its
+  // product page. Only `?linkType=dpp` and a retired unit still go to
+  // `/passport/...`.
   //
-  // L'ancien code lisait l'identifiant DANS l'en-tête Location, avec une
-  // expression qui cherchait `/passport/(...)`. Elle ne matchait plus rien, donc
-  // aucun passeport n'était demandé, et l'outil répondait « résolu, aucun
-  // passeport » sur une unité dont le passeport répond 200. Une IA en conclut
-  // qu'aucun passeport n'est publié : c'est faux.
+  // The old code read the identifier from the Location header, with a regex
+  // looking for `/passport/(...)`. It no longer matched anything, so no
+  // passport was requested, and the tool answered "resolved, no passport" for
+  // a unit whose passport answers 200. An AI concluded that no passport was
+  // published, which is false.
   const api = client({
     "/01/03614280000000/21/Y5T2VGGF2NP9": {
       status: 302,
@@ -400,14 +400,14 @@ test("resolve_gs1: le numéro imprimé donne le passeport, quelle que soit la re
   assert.equal(data.resolved, true);
   assert.equal(data.identifier, "Y5T2VGGF2NP9");
   assert.equal((data.passport as Record<string, unknown>).passport_version, 3);
-  // La redirection reste rapportée : où un scan atterrit vaut la peine d'être
-  // su. Elle n'est simplement plus la source de vérité sur l'unité.
+  // The redirect is still reported: where a scan lands is worth knowing. It
+  // just stopped being the source of truth about the unit.
   assert.match(String(data.redirects_to), /\/product\//);
 });
 
-test("resolve_gs1: une redirection vers le passeport marche aussi", async () => {
-  // L'autre forme, celle d'une unité retirée ou d'un `?linkType=dpp`. Le
-  // résultat doit être le même : c'est le numéro qui décide, pas la cible.
+test("resolve_gs1: a redirect to the passport works too", async () => {
+  // The other form, for a retired unit or a `?linkType=dpp`. The result must
+  // be the same: the serial decides, whatever the target.
   const api = client({
     "/01/03614280000000/21/Y5T2VGGF2NP9": {
       status: 302,
@@ -425,7 +425,7 @@ test("resolve_gs1: une redirection vers le passeport marche aussi", async () => 
   assert.equal((data.passport as Record<string, unknown>).passport_version, 3);
 });
 
-test("resolve_gs1: sans passeport publié, la résolution reste une réussite", async () => {
+test("resolve_gs1: without a published passport, the resolution still succeeds", async () => {
   const api = client({
     "/01/03614280000000/21/Y5T2VGGF2NP9": {
       status: 302,
@@ -462,7 +462,7 @@ test("resolve_gs1: unknown link → not_found result", async () => {
 });
 
 test("resolve_gs1: an API 400 (bad check digit) is a tool error the agent can fix", async () => {
-  // A malformed GTIN no longer reaches the API (ST-1295, test/st1295.test.ts);
+  // A malformed GTIN no longer reaches the API (test/hardening.test.ts);
   // one with the right length but a wrong check digit still does.
   const api = client({
     "/01/03614280000001/21/Y5T2VGGF2NP9": {
@@ -523,7 +523,7 @@ test("verify_credential: network failure is a tool error", async () => {
   assert.equal(result.isError, true);
 });
 
-// ST-1120. A model or lot passport has no unit, so its credential is reached
+// A model or lot passport has no unit, so its credential is reached
 // by its GTIN (and lot). A brand on the Compliance offer mints no unit at all:
 // without these, none of its credentials could be checked.
 test("verify_credential: a gtin verifies the MODEL passport's credential", async () => {
@@ -538,10 +538,10 @@ test("verify_credential: a gtin verifies the MODEL passport's credential", async
 });
 
 test("verify_credential: a gtin and a lot verify the LOT passport's credential", async () => {
-  // ST-1295. This test used "LOT/26A", sent as "LOT%2F26A". The mock matched
-  // the encoded path, the real API never did: its server decodes "%2F" to "/"
-  // before routing, and it refuses "/" in a lot (gs1_digital_link.py). A "/"
-  // in a lot is now refused before any request, see test/st1295.test.ts.
+  // This test used "LOT/26A", sent as "LOT%2F26A". The mock matched the
+  // encoded path, the real API never did: its server decodes "%2F" to "/"
+  // before routing, and it refuses "/" in a lot. A "/" in a lot is now
+  // refused before any request, see test/hardening.test.ts.
   const api = client({
     "/passport/01/02000000000121/10/LOT-26A/vc/verify": {
       body: { ...VC_VERIFY_BODY, level: "batch", batch_code: "LOT-26A" },
@@ -682,24 +682,23 @@ test("get_passport_proof: both arguments are refused too", async () => {
 });
 
 
-// ── Le numéro imprimé sur l'étiquette ────────────────────────────────────────
+// ── The serial printed on the label ──────────────────────────────────────────
 //
-// C'est le SEUL identifiant qu'une personne peut lire sur un produit : le QR
-// encode `/p/{serial}` et rien d'autre. Les descriptions d'outils ne le
-// mentionnaient pas, donc un assistant à qui l'on donnait un code d'étiquette
-// n'avait aucune raison de le passer tel quel. Une capacité que le modèle ne
-// peut pas lire est une capacité que personne n'utilise.
+// It is the ONLY identifier a person can read off a product: the QR encodes
+// `/p/{serial}` and nothing else. The tool descriptions did not mention it, so
+// an assistant handed a label code had no reason to pass it as is. A
+// capability the model cannot read about is a capability nobody uses.
 
 const SERIAL = "Y5T2VGGF2NP9";
 
-test("le numéro imprimé part tel quel vers l'API, sans conversion", async () => {
-  // `verify_product` appelle /resolve PUIS /certificate : on collecte les deux,
-  // sinon on n'assertait que sur le dernier appel.
-  const vues: string[] = [];
+test("the printed serial is sent to the API as is, with no conversion", async () => {
+  // `verify_product` calls /resolve THEN /certificate: both are collected,
+  // otherwise only the last call would be asserted on.
+  const seen: string[] = [];
   const api = new ApiClient({
     baseUrl: BASE,
     fetchFn: (async (url: string | URL) => {
-      vues.push(String(url));
+      seen.push(String(url));
       return new Response(JSON.stringify(RESOLVE_BODY), {
         status: 200,
         headers: { "content-type": "application/json" },
@@ -708,48 +707,48 @@ test("le numéro imprimé part tel quel vers l'API, sans conversion", async () =
   });
   await callTool(api, "verify_product", { identifier: SERIAL });
   assert.ok(
-    vues.some((u) => u.endsWith(`/resolve/${SERIAL}`)),
-    `le numéro devait partir tel quel, appels vus : ${vues.join(", ")}`,
+    seen.some((u) => u.endsWith(`/resolve/${SERIAL}`)),
+    `the serial should have been sent as is, calls seen: ${seen.join(", ")}`,
   );
 });
 
-test("les descriptions annoncent le numéro imprimé, et en premier", () => {
-  const concernés = ["verify_product", "get_passport", "get_certificate"];
-  for (const nom of concernés) {
-    const outil = TOOLS.find((t) => t.name === nom);
-    assert.ok(outil, `outil ${nom} introuvable`);
-    const desc = (outil.inputSchema.properties as Record<string, { description: string }>)
+test("the descriptions name the printed serial, and first", () => {
+  const concerned = ["verify_product", "get_passport", "get_certificate"];
+  for (const name of concerned) {
+    const tool = TOOLS.find((t) => t.name === name);
+    assert.ok(tool, `tool ${name} not found`);
+    const desc = (tool.inputSchema.properties as Record<string, { description: string }>)
       .identifier.description;
-    assert.match(desc, /serial/i, `${nom} ne mentionne pas le numéro imprimé`);
+    assert.match(desc, /serial/i, `${name} does not mention the printed serial`);
     assert.ok(
       desc.toLowerCase().indexOf("serial") < desc.toLowerCase().indexOf("uid_hash"),
-      `${nom} doit citer le numéro imprimé avant l'empreinte d'UID`,
+      `${name} must name the printed serial before the uid_hash`,
     );
   }
 });
 
-test("la version annoncée est celle du paquet", async () => {
-  // Elle part dans la poignée de main MCP et dans l'en-tête User-Agent : une
-  // version figée fait mentir les journaux sur ce qui tourne en face.
-  // Le chemin part du SOURCE et non du dossier compilé : `.test-build/` ne
-  // contient pas le package.json, et un test qui lit à côté passerait pour une
-  // mauvaise raison.
+test("the announced version is the package's", async () => {
+  // It goes into the MCP handshake and the User-Agent header: a frozen
+  // version makes the logs lie about what is running on the other side.
+  // The path starts from the SOURCE folder: `.test-build/` holds no
+  // package.json, and a test reading next to itself would pass for the
+  // wrong reason.
   const { VERSION } = await import("../src/version.js");
   const { readFile } = await import("node:fs/promises");
   const { fileURLToPath } = await import("node:url");
   const { join } = await import("node:path");
-  const racine = join(fileURLToPath(new URL(".", import.meta.url)), "..", "..");
-  const pkg = JSON.parse(await readFile(join(racine, "package.json"), "utf8"));
+  const root = join(fileURLToPath(new URL(".", import.meta.url)), "..", "..");
+  const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
   assert.equal(VERSION, pkg.version);
 });
 
-// ── L'historique du produit ──────────────────────────────────────────────────
+// ── The product history ──────────────────────────────────────────────────────
 //
-// « Combien de propriétaires ? », « où est-il passé ? », « quand a-t-il été
-// vérifié pour la dernière fois ? » : les questions qu'on pose vraiment sur un
-// objet d'occasion. L'API répond depuis toujours, aucun outil ne l'exposait.
+// "How many owners?", "where has it been?", "when was it last checked?": the
+// questions people actually ask about a second-hand item. The API always
+// answered them, and no tool exposed it.
 
-test("get_product_history: lit la chronologie du produit", async () => {
+test("get_product_history: reads the product timeline", async () => {
   const api = client({
     [`/timeline/${UID_HASH}`]: {
       status: 200,
@@ -760,7 +759,7 @@ test("get_product_history: lit la chronologie du produit", async () => {
   assert.equal((data.timeline as unknown[]).length, 2);
 });
 
-test("get_product_history: accepte le numéro imprimé", async () => {
+test("get_product_history: accepts the printed serial", async () => {
   const api = client({
     [`/timeline/${SERIAL}`]: { status: 200, body: { token_id: "42", timeline: [] } },
   });
@@ -768,43 +767,42 @@ test("get_product_history: accepte le numéro imprimé", async () => {
   assert.notEqual(result.isError, true);
 });
 
-test("get_product_history: un produit inconnu répond comme les autres outils", async () => {
-  // Même forme que get_certificate : un résultat lisible, pas une exception
-  // technique. L'assistant doit pouvoir dire « aucun historique pour ce code ».
+test("get_product_history: an unknown product answers like the other tools", async () => {
+  // Same shape as get_certificate: a readable result the assistant can turn
+  // into "no history for this code".
   const api = client({ [`/timeline/${UID_HASH}`]: { status: 404, body: { detail: "no" } } });
   const data = parse(await callTool(api, "get_product_history", { identifier: UID_HASH }));
   assert.equal(data.found, false);
   assert.equal(data.error, "not_found");
 });
 
-test("chaque outil déclaré a une implémentation", async () => {
-  // Le garde-fou qui compte : un outil annoncé mais non branché est pire qu'un
-  // outil absent, l'assistant l'appelle et reçoit « unknown tool ».
-  for (const outil of TOOLS) {
-    const result = await callTool(client({}), outil.name, {});
-    const texte = result.content[0].text;
+test("every declared tool has an implementation", async () => {
+  // The guard that matters: a tool announced but not wired is worse than a
+  // missing one, the assistant calls it and gets "unknown tool".
+  for (const tool of TOOLS) {
+    const result = await callTool(client({}), tool.name, {});
+    const text = result.content[0].text;
     assert.ok(
-      !/unknown tool/i.test(texte),
-      `${outil.name} est déclaré mais non implémenté`,
+      !/unknown tool/i.test(text),
+      `${tool.name} is declared but not implemented`,
     );
   }
 });
 
 // ---------------------------------------------------------------------------
-// Le préfixe de version
+// The version prefix
 // ---------------------------------------------------------------------------
 
-test("chaque requête part sous /v1, jamais sur la surface dépréciée", async () => {
-  // Les copies non versionnées de ces routes répondent aussi, et c'est ce que
-  // ce serveur appelait. Elles portent `Deprecation: true` et
-  // `Sunset: 2026-09-01` : l'API annonce elle-même qu'elle compte cesser de les
-  // servir. Rien n'applique cette date aujourd'hui, mais un paquet npm publié
-  // ne se migre pas une fois installé chez quelqu'un — le jour où qui que ce
-  // soit agit sur cette annonce, toutes les installations cassent d'un coup, et
-  // aucun déploiement de notre côté ne peut le réparer.
+test("every request goes under /v1, never to the deprecated surface", async () => {
+  // The unversioned copies of these routes answer too, and this server used
+  // to call them. They carry `Deprecation: true` and `Sunset: 2026-09-01`:
+  // the API itself announces it intends to stop serving them. Nothing enforces
+  // that date today, but a published npm package cannot be migrated once
+  // installed. The day anyone acts on that notice, every installation breaks
+  // at once, and no deployment on our side can repair it.
   //
-  // Ce test regarde l'URL RÉELLE, pas la table de routes des autres tests, qui
-  // retire le préfixe pour rester lisible.
+  // This test reads the REAL URL. The route tables of the other tests strip
+  // the prefix to stay readable.
   seenPaths.length = 0;
 
   const api = client({
@@ -820,22 +818,21 @@ test("chaque requête part sous /v1, jamais sur la surface dépréciée", async 
   await callTool(api, "get_passport_proof", { identifier: UID_HASH });
   await callTool(api, "get_product_history", { identifier: UID_HASH });
 
-  assert.ok(seenPaths.length > 0, "aucune requête observée");
+  assert.ok(seenPaths.length > 0, "no request observed");
   for (const path of seenPaths) {
     assert.ok(
       path.startsWith("/v1/"),
-      `${path} part sur la surface dépréciée, pas sous /v1`,
+      `${path} goes to the deprecated surface instead of /v1`,
     );
   }
 });
 
-test("get_product_history: un 400 « format d'empreinte » ne dit pas que le numéro est refusé", async () => {
-  // Une API plus ancienne répond 400 « Invalid UID hash format (must be 0x + 64
-  // hex characters) » sur un identifiant bien formé mais inconnu. Le message est
-  // faux deux fois : ce n'est pas le format exigé, et le format n'est pas la
-  // raison du refus. Transmis tel quel, il apprend à une IA que les numéros
-  // imprimés ne sont pas acceptés, c'est-à-dire l'inverse exact de ce que dit la
-  // description de chaque outil.
+test("get_product_history: a 400 'hash format' does not say the serial is refused", async () => {
+  // An older API answers 400 "Invalid UID hash format (must be 0x + 64 hex
+  // characters)" for a well-formed but unknown identifier. The message is
+  // wrong twice: that is not the required format, and the format is not why
+  // the lookup failed. Passed through, it teaches an AI that printed serials
+  // are refused, the exact opposite of what every tool description says.
   const api = client({
     "/timeline/ZZZZZZZZZZZZ": {
       status: 400,
@@ -850,9 +847,9 @@ test("get_product_history: un 400 « format d'empreinte » ne dit pas que le num
   assert.doesNotMatch(String(data.message), /must be 0x/);
 });
 
-test("un vrai 400 reste une erreur d'outil", async () => {
-  // On ne neutralise QUE ce message-là. Un GTIN invalide doit rester une erreur
-  // que l'agent peut corriger, pas un « rien trouvé » silencieux.
+test("a genuine 400 stays a tool error", async () => {
+  // Only that one message is neutralised. An invalid GTIN must stay an error
+  // the agent can correct.
   const api = client({
     "/timeline/42": { status: 400, body: { detail: "Invalid GTIN" } },
   });
