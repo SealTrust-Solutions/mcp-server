@@ -857,3 +857,14 @@ test("a genuine 400 stays a tool error", async () => {
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /Invalid GTIN/);
 });
+
+test("every tool declares itself read-only in its MCP annotations", () => {
+  for (const tool of TOOLS) {
+    assert.equal(tool.annotations.readOnlyHint, true, tool.name);
+    assert.equal(tool.annotations.destructiveHint, false, tool.name);
+    assert.equal(tool.annotations.idempotentHint, true, tool.name);
+    assert.equal(tool.annotations.openWorldHint, false, tool.name);
+    assert.ok(tool.title.length > 0, tool.name);
+    assert.equal(tool.annotations.title, tool.title, tool.name);
+  }
+});
