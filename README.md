@@ -20,6 +20,12 @@ https://mcp.sealtrust.io/mcp
 
 Limits on the hosted server: 300 requests per minute per IP address, 120 tool calls per minute per client, and a shared budget of 80 % of the API's own public limits (480 reads a minute per public read family, the GS1 resolver included, 96 on the timeline), because every hosted call reaches the API from one address. Run the package yourself (below) to call the API from your own address instead.
 
+## Try it on Glama
+
+[![SealTrust-Solutions/mcp-server MCP server](https://glama.ai/mcp/servers/SealTrust-Solutions/mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/SealTrust-Solutions/mcp-server)
+
+The [Glama listing](https://glama.ai/mcp/servers/SealTrust-Solutions/mcp-server) lets you browse the seven tools, check the server's quality score and test it online with the [MCP Inspector](https://glama.ai/mcp/inspector) before installing anything.
+
 ## Installation
 
 Run it directly (Node.js ≥ 18):
